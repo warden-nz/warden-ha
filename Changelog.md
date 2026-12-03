@@ -2,6 +2,10 @@
 All notable changes to the Warden Home Assistant integration are documented here.
 This format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.0.12] - 2026-12-03
+### Fixed
+- Brand icon sizes: `brand/icon.png` is now 256x256 with a 512x512 `brand/icon@2x.png`, as hassfest requires.
+
 ## [1.0.11] - 2026-11-27
 ### Fixed
 - Accounts without Home Assistant access (402 from `/ha/*`) no longer get stuck in a re-authentication loop. Setup now checks the plan and shows a clear "requires a Smart or Device plan" error, and an existing entry that loses access stops loading with that message instead of asking you to log in again.
