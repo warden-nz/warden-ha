@@ -30,7 +30,8 @@
     },
     "abort": {
       "already_configured": "This wardenz.com account is already set up in Home Assistant.",
-      "reauth_successful": "Re-authentication successful."
+      "reauth_successful": "Re-authentication successful.",
+      "wrong_account": "You signed in with a different wardenz.com account. Please sign in with the account this integration was set up with."
     }
   }
 }

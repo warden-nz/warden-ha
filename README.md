@@ -1,23 +1,31 @@
 # Warden — AU/NZ Wholesale Electricity Price Monitor for Home Assistant
 
-A HACS custom integration that connects Home Assistant to [Warden](https://wardenz.com), exposing real-time NZ and AU wholesale electricity spot prices, contextual pricing intelligence, and 24-hour price forecasts so you can automate EV charging, battery export, appliance scheduling, and other energy decisions.
+A Home Assistant integration, installed from the Marketplace (formerly HACS), that connects Home Assistant to [Warden](https://wardenz.com), exposing real-time NZ and AU wholesale electricity spot prices, contextual pricing intelligence, and 24-hour price forecasts so you can automate EV charging, battery export, appliance scheduling, and other energy decisions.
 
 ## Prerequisites
 
 - A [wardenz.com](https://wardenz.com) account on a **Smart or Device plan, or within the 30-day free trial** that every new account starts with. The Home Assistant API is not included in the free plan; free accounts can still use the Warden app and website. If you try to set up the integration with a free account, setup will stop with a "requires a Smart or Device plan" message. Upgrade at [wardenz.com/upgrade](https://wardenz.com/upgrade).
   - If your trial ends without upgrading, the integration stops loading and shows the same message. Upgrade, then reload the integration (Settings → Devices & Services → Warden → Reload) and it picks up where it left off.
-- HACS installed in Home Assistant
+- Home Assistant 2026.11 or later (for the built-in Marketplace), or HACS on older versions
 
 Your reference node (NZ) or NEM region (AU) is set on your wardenz.com account profile, so you don't need to configure it in HA.
 
 ## Installation
 
-### Via HACS (recommended)
+### Via the Marketplace (recommended)
 
-1. In HACS → **Integrations** → three-dot menu → **Custom repositories**
-2. Add `https://github.com/warden-nz/warden-ha` as type **Integration**
-3. Search for "Warden" and install
-4. Restart Home Assistant
+1. In Home Assistant, go to **Settings → Marketplace**
+2. Search for **Warden** and install it
+3. Continue with [Setup](#setup) below
+
+If Warden doesn't show up in the search yet, use **Add from link** in the Marketplace with `https://github.com/warden-nz/warden-ha`, then install it.
+
+### Older Home Assistant (before 2026.11) with HACS
+
+1. Open **HACS**, search for **Warden** and install it
+2. Restart Home Assistant
+
+If it isn't listed, add `https://github.com/warden-nz/warden-ha` as a **Custom repository** (type **Integration**) from the HACS three-dot menu, then search again.
 
 ### Manual
 
@@ -222,7 +230,7 @@ automation:
 
 Here is an example card which shows the forecast price and cheapest windows.
 
-It requires two cards from HACS: [apexcharts-card](https://github.com/RomRider/apexcharts-card) and [config-template-card](https://github.com/iantrich/config-template-card).
+It requires two cards from the Marketplace: [apexcharts-card](https://github.com/RomRider/apexcharts-card) and [config-template-card](https://github.com/iantrich/config-template-card).
 
 Before pasting it in, replace `YOUR_NODE` with your own node code in lowercase, e.g. `alb0331` (it only appears in the forecast sensor's entity ID). Check **Settings → Devices & Services → Warden** to confirm your exact entity IDs.
 

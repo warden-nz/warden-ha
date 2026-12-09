@@ -14,12 +14,18 @@ so the user can log in again without removing the integration.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .auth import (
     async_login,
@@ -43,8 +49,14 @@ _LOGGER = logging.getLogger(__name__)
 
 LOGIN_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_USERNAME): str,
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_USERNAME): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.TEXT, autocomplete="username")
+        ),
+        vol.Required(CONF_PASSWORD): TextSelector(
+            TextSelectorConfig(
+                type=TextSelectorType.PASSWORD, autocomplete="current-password"
+            )
+        ),
     }
 )
 
@@ -68,7 +80,7 @@ class WardenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     # ------------------------------------------------------------------
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -111,7 +123,7 @@ class WardenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     # ------------------------------------------------------------------
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         if user_input is not None:
             # Prevent duplicate entries for the same wardenz.com account
             await self.async_set_unique_id(self._username)
@@ -143,18 +155,21 @@ class WardenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     # ------------------------------------------------------------------
-    # Re-auth: called by HA when the coordinator gets a 401
-    # Shows the login form again without removing the integration
+    # Re-auth: started by HA when a coordinator raises ConfigEntryAuthFailed
+    # (401 — token expired). HA passes the entry data here; we ignore it and
+    # just show the login form. Submitting the form updates the existing entry
+    # in place and reloads it, without removing the integration.
     # ------------------------------------------------------------------
     async def async_step_reauth(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        return await self.async_step_reauth_confirm(user_input)
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+        reauth_entry = self._get_reauth_entry()
 
         if user_input is not None:
             session = async_get_clientsession(self.hass)
@@ -176,26 +191,27 @@ class WardenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected error during Warden re-auth")
                 errors["base"] = "unknown"
             else:
-                # Update the existing config entry with the new token
-                existing_entry = await self.async_set_unique_id(
-                    account.get("username")
+                # Make sure they logged in to the same wardenz.com account
+                username = account.get("username", user_input[CONF_USERNAME])
+                await self.async_set_unique_id(username)
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
+
+                return self.async_update_reload_and_abort(
+                    reauth_entry,
+                    data={
+                        CONF_TOKEN:    token,
+                        CONF_USERNAME: username,
+                        CONF_NODE:     account.get("node"),
+                        CONF_COUNTRY:  account.get("country", "NZ"),
+                        CONF_REGION:   account.get("region"),
+                    },
                 )
-                if existing_entry:
-                    self.hass.config_entries.async_update_entry(
-                        existing_entry,
-                        data={
-                            CONF_TOKEN:    token,
-                            CONF_USERNAME: account.get("username"),
-                            CONF_NODE:     account.get("node"),
-                            CONF_COUNTRY:  account.get("country", "NZ"),
-                            CONF_REGION:   account.get("region"),
-                        },
-                    )
-                    await self.hass.config_entries.async_reload(existing_entry.entry_id)
-                    return self.async_abort(reason="reauth_successful")
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=LOGIN_SCHEMA,
+            data_schema=self.add_suggested_values_to_schema(
+                LOGIN_SCHEMA,
+                {CONF_USERNAME: reauth_entry.data.get(CONF_USERNAME)},
+            ),
             errors=errors,
         )

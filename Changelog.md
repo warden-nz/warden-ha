@@ -2,6 +2,13 @@
 All notable changes to the Warden Home Assistant integration are documented here.
 This format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.0.13] - 2026-12-10
+### Fixed
+- Re-authentication after an expired token crashed before the login form appeared. The reauth flow now shows the login form, checks you signed in to the same wardenz.com account, then updates and reloads the existing entry.
+- The password field on the setup and re-authentication forms is now masked.
+### Docs
+- Install instructions lead with the built-in Marketplace (Home Assistant 2026.11+), with HACS steps for older versions.
+
 ## [1.0.12] - 2026-12-03
 ### Fixed
 - Brand icon sizes: `brand/icon.png` is now 256x256 with a 512x512 `brand/icon@2x.png`, as hassfest requires.
